@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: donnees
+spec:
+  accessModes: ["ReadWriteOnce"]   # monté en écriture par un seul nœud à la fois
+  resources:
+    requests:
+      storage: 100Mi               # la taille demandée
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stockage
+spec:
+  containers:
+  - name: app
+    image: busybox:1.36
+    command: ["sh", "-c", "sleep 3600"]   # le Pod reste allumé une heure
+    volumeMounts:
+    - name: donnees
+      mountPath: /data                  # le dossier où le volume apparaît
+  volumes:
+  - name: donnees
+    persistentVolumeClaim:
+      claimName: donnees                # utilise le PVC créé plus haut

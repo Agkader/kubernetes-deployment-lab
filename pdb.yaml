@@ -1,0 +1,9 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web
+spec:
+  minAvailable: 2                 # au moins 2 Pods doivent toujours rester disponibles
+  selector:
+    matchLabels:
+      app: web                    # s'applique aux Pods qui ont ce label

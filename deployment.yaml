@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 3                          # 3 copies de l'application
+  strategy:
+    type: RollingUpdate                # mise à jour progressive
+    rollingUpdate:
+      maxSurge: 1                      # au plus 1 Pod en plus pendant la mise à jour
+      maxUnavailable: 0                # jamais de Pod manquant : pas de coupure
+  selector:
+    matchLabels:
+      app: web                         # le Deployment gère les Pods qui ont ce label
+  template:                            # le modèle de Pod
+    metadata:
+      labels:
+        app: web                       # doit correspondre au selector
+    spec:
+      containers:
+      - name: nginx
+        image: nginxinc/nginx-unprivileged:1.28-alpine
+        ports:
+        - containerPort: 8080          # le port d'écoute de nginx non-root
+        env:
+        - name: APP_ENV                # variable lue dans la ConfigMap
+          valueFrom:
+            configMapKeyRef:
+              name: web-config
+              key: APP_ENV
+        - name: DB_PASSWORD            # variable lue dans le Secret
+          valueFrom:
+            secretKeyRef:
+              name: web-secret
+              key: DB_PASSWORD
+        volumeMounts:
+        - name: page                   # monte le volume « page » défini plus bas
+          mountPath: /usr/share/nginx/html/index.html
+          subPath: index.html          # seulement ce fichier, pas tout le dossier
+        resources:
+          requests:                    # réservé : utilisé par le scheduler
+            cpu: 50m                   # 50 millicores = 5 % d'un cœur
+            memory: 32Mi
+          limits:                      # le maximum autorisé
+            cpu: 200m
+            memory: 64Mi
+        readinessProbe:                # prêt à recevoir du trafic ?
+          httpGet:
+            path: /
+            port: 8080
+          periodSeconds: 5             # vérifié toutes les 5 secondes
+        livenessProbe:                 # toujours vivant ? sinon redémarrage
+          httpGet:
+            path: /
+            port: 8080
+          periodSeconds: 10
+      volumes:
+      - name: page
+        configMap:
+          name: web-config             # le volume vient de la ConfigMap
